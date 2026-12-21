@@ -1,0 +1,10 @@
+{
+  "name": "Hidup Juragan Bubur",
+  "short_name": "Juragan Bubur",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#8fd0ee",
+  "theme_color": "#ffc928",
+  "icons": [{"src": "ikon.png", "sizes": "512x512", "type": "image/png"}]
+}

@@ -173,5 +173,12 @@ async function bangunDunia(cv){
   const v=[]; for(let i=0;i<700;i++){ const x=Math.random()*24-12,y=Math.random()*9,z=Math.random()*24-12; v.push(x,y,z,x+.03,y+.35,z) } const hg=new T3.BufferGeometry(); hg.setAttribute('position',new T3.Float32BufferAttribute(v,3)); hujanObj=new T3.LineSegments(hg,new T3.LineBasicMaterial({color:0xdff1ff,transparent:true,opacity:.5})); hujanObj.frustumCulled=false; layar.add(hujanObj);
   ukuran(); addEventListener('resize',ukuran);
 }
-function ukuran(){ const w=innerWidth,h=innerHeight; renderer.setSize(w,h,false); kam.aspect=w/h; const v=62*PI/180, hz=58*PI/180; kam.fov=Math.max(v,2*Math.atan(Math.tan(hz/2)/kam.aspect))*180/PI; kam.updateProjectionMatrix() }
+// Layar selalu mendatar: di HP yang dipegang tegak, seluruh tampilan diputar 90 derajat
+const LAYAR={w:1,h:1,putar:false}, sentuh=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+function ukuran(){
+  const W=innerWidth,H=innerHeight,a=document.getElementById('app'),p=sentuh&&H>W, w=p?H:W, h=p?W:H; Object.assign(LAYAR,{w,h,putar:p});
+  a.classList.toggle('putar',p); Object.assign(a.style,{width:w+'px',height:h+'px',transform:p?`translateX(${W}px) rotate(90deg)`:''}); document.documentElement.style.fontSize=16*Math.max(.72,Math.min(1.25,h/430,w/760))+'px';
+  if(!renderer) return; renderer.setSize(w,h,false); kam.aspect=w/h; const v=54*PI/180, hz=58*PI/180; kam.fov=Math.max(v,2*Math.atan(Math.tan(hz/2)/kam.aspect))*180/PI; kam.updateProjectionMatrix();
+}
+const titikLayar=e=>LAYAR.putar?[e.clientY,innerWidth-e.clientX]:[e.clientX,e.clientY];
 function geser(p,dx,dz){ const r=.28, bebas=(x,z)=>!kotak.some(k=>x>k[0]-r&&x<k[1]+r&&z>k[2]-r&&z<k[3]+r)&&Math.abs(x)<30&&z<10.2; if(bebas(p.x+dx,p.z)) p.x+=dx; if(bebas(p.x,p.z+dz)) p.z+=dz }
