@@ -175,7 +175,7 @@ async function bangunDunia(cv){
 const LAYAR={w:1,h:1,putar:false}, sentuh=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 function ukuran(){
   const q=document.getElementById('ukur').getBoundingClientRect(),W=Math.round(q.width)||innerWidth,H=Math.round(q.height)||innerHeight,a=document.getElementById('app'),p=sentuh&&H>W, w=p?H:W, h=p?W:H; Object.assign(LAYAR,{w,h,W,H,putar:p}); a.style.setProperty('--cq',w/100+'px'); a.style.setProperty('--lh',h+'px'); a.classList.toggle('sempit',w<=560);
-  a.classList.toggle('putar',p); Object.assign(a.style,{width:w+'px',height:h+'px',transform:p?`translateX(${W}px) rotate(90deg)`:''}); document.documentElement.style.fontSize=16*Math.max(.72,Math.min(1.25,h/430,w/760))+'px';
+  a.classList.toggle('putar',p); for(const e of [a,document.getElementById('cv')]) Object.assign(e.style,{width:w+'px',height:h+'px',transform:p?`translate3d(${W}px,0,0) rotate(90deg)`:''}); document.documentElement.style.fontSize=16*Math.max(.72,Math.min(1.25,h/430,w/760))+'px';
   if(!renderer) return; renderer.setSize(w,h,false); kam.aspect=w/h; const v=54*PI/180, hz=58*PI/180; kam.fov=Math.max(v,2*Math.atan(Math.tan(hz/2)/kam.aspect))*180/PI; kam.updateProjectionMatrix();
 }
 // Safari sering terlambat melaporkan ukuran setelah HP diputar, jadi dicek berkala

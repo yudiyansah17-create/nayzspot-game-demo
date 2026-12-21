@@ -60,7 +60,7 @@ dl{margin:0}dl div{display:flex;justify-content:space-between;gap:0.75rem;paddin
 html{overscroll-behavior:none}
 #app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;--cq:1vw;font-size:1rem;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
 #app.putar{transform-origin:0 0;--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px)}
-#cv,#judul,#hud,#tirai{position:absolute}
+#judul,#hud,#tirai{position:absolute}
 #judul{padding:1rem calc(1.5rem + var(--sr)) 1rem calc(1.5rem + var(--sl))}
 #judul>div{width:min(27rem,calc(var(--cq)*54));padding:1.5rem 1.7rem;gap:.8rem;max-height:100%;overflow:auto}#judul h1{font-size:2.6rem}#judul p{line-height:1.4}
 #atas{align-items:center;gap:.5rem;padding:calc(.5rem + var(--st)) calc(.7rem + var(--sr)) .5rem calc(.7rem + var(--sl))}
@@ -103,7 +103,7 @@ body,#app,#app *{-webkit-touch-callout:none;-webkit-user-select:none;user-select
 #ukur{position:fixed;inset:0;visibility:hidden;pointer-events:none}
 #tirai{grid-template:minmax(0,1fr)/minmax(0,1fr)}
 .panel,#hp{max-height:calc(var(--lh,100vh) - 1.4rem - var(--st) - var(--sb))}#hp{height:34rem}
-.panel,#hp main,#judul>div{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.panel,#hp main,#judul>div{overscroll-behavior:contain}
 .pot svg,.brs>svg,#nota li svg{height:auto}#nota li svg{margin:0 auto .15rem}
 .lapor section{display:grid;gap:.55rem;align-content:start}.lapor dl div{padding:.28rem 0}.lapor .sum{font-size:2.1rem}.lapor .hist{height:6rem}.cat{background:#fff0bd;border-radius:1rem 1rem 1rem .3rem;padding:.6rem .8rem;font-size:.92rem;line-height:1.35}
 #besok,#hp [data-pesan]{position:-webkit-sticky;position:sticky;bottom:.3rem;z-index:2}
@@ -124,10 +124,14 @@ body,#app,#app *{-webkit-touch-callout:none;-webkit-user-select:none;user-select
 .sempit .kunj{gap:.4rem}.sempit .kunj .foto{width:4rem;height:4rem}
 .brs.wrg{grid-template-columns:4.6rem minmax(0,1fr);align-items:start}.wrg em{display:block;font-style:normal;background:#fff0bd;border-radius:.6rem;padding:.3rem .55rem;margin-top:.3rem}
 #gelap{display:grid;place-content:center;text-align:center;color:#fff;font:600 2.3rem/1.15 var(--t)}#gelap small{display:block;font-size:1.1rem;color:var(--yel);margin-bottom:.4rem}
+/* Dunia 3D dan tombol berada di dua lapisan terpisah. Kalau satu wadah yang diputar, Safari bisa menggambar dunia 3D di atas tombol */
+#cv{position:fixed;left:0;top:0;right:auto;bottom:auto;z-index:0;transform-origin:0 0}
+#app{z-index:1;isolation:isolate;pointer-events:none;-webkit-transform:translateZ(0);transform:translateZ(0);will-change:transform}
+#tirai{pointer-events:auto;z-index:3}#gelap{z-index:4}#judul,#hud{z-index:2}
 </style></head><body>
 <div id="ukur"></div>
-<div id="app">
 <canvas id="cv" tabindex="-1" aria-label="Dunia kampung 3D"></canvas>
+<div id="app">
 <section id="judul"><div>
   <h1>Hidup Juragan Bubur</h1>
   <p>Bunda Sari baru punya booth Nayz Spot Go dan satu mimpi: menyekolahkan Naya. Masak di malam hari, jualan jam 6 sampai 9 pagi, dan kumpulkan tabungannya.</p>
@@ -150,5 +154,5 @@ body,#app,#app *{-webkit-touch-callout:none;-webkit-user-select:none;user-select
 <div id="tirai" hidden></div><div id="gelap"></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="data.js?v=5"></script><script src="naskah.js?v=5"></script><script src="gambar.js?v=5"></script><script src="dunia.js?v=5"></script><script src="tokoh.js?v=5"></script><script src="tempat.js?v=5"></script><script src="adegan.js?v=5"></script><script src="game.js?v=5"></script>
+<script src="data.js?v=6"></script><script src="naskah.js?v=6"></script><script src="gambar.js?v=6"></script><script src="dunia.js?v=6"></script><script src="tokoh.js?v=6"></script><script src="tempat.js?v=6"></script><script src="adegan.js?v=6"></script><script src="game.js?v=6"></script>
 </body></html>
