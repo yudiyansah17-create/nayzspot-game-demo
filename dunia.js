@@ -28,7 +28,7 @@ class Bentuk {
 const MAT = new T3.MeshLambertMaterial({vertexColors:true});
 const buang = o => { o.parent&&o.parent.remove(o); o.traverse(m=>{ if(m.geometry&&!m.isSprite) m.geometry.dispose(); if(m.material&&m.material.map&&m.material!==MAT) m.material.map.dispose() }) };
 
-let renderer, layar, kam, matahari, langit, hemi, hujanObj, booth, benda, kotak=[], lampu, IMG={};
+let renderer, layar, kam, matahari, langit, hemi, hujanObj, booth, benda, kotak=[], lampu, lampuDapur, IMG={};
 const PLAYER = {x:0,z:-3,yaw:PI,pitch:-.12};
 
 // ---------- Tekstur ----------
@@ -80,7 +80,10 @@ function motor3(c='#2f9e37',kurir){ const g=new T3.Group(), b=new Bentuk(); for(
   b.add(kotakBulat(.3,.3,.95,.1),c,0,.55,-.1).add(kotakBulat(.34,.56,.14,.06),c,0,.68,.46,1,1,1,-.25).add(kotakBulat(.28,.12,.68,.05),'#23282a',0,.78,-.22).add(G3.tab,'#23282a',0,1.05,.4,.025,.62,.025,0,0,PI/2).add(G3.bola,'#fff6c8',0,.95,.5,.09); if(kurir) b.add(kotakBulat(.62,.5,.5,.05),'#ee6c0c',0,1.12,-.62).add(G3.box,'#fff',0,1.12,-.88,.36,.2,.01);
   g.add(b.mesh()); const p=orang3({t:'ayah',k:'#e3a878',b:c,r:'#2f3f63'}); p.position.set(0,.2,-.12); p.kaki.forEach(k=>k.rotation.x=-1.1); p.tangan.forEach(k=>k.rotation.x=-1.15); p.add(new Bentuk().add(G3.bola,c,0,1.4,-.01,.29,.27,.28).mesh()); g.add(p); return g }
 function ayam3(c){ const b=new Bentuk().add(G3.bola,c,0,.2,0,.13,.12,.18).add(G3.bola,c,0,.36,.13,.075).add(G3.ker,'#ee6c0c',0,.35,.23,.025,.08,.025,PI/2).add(G3.bola,'#c22f22',0,.44,.13,.02,.04,.045).add(G3.ker,c,0,.3,-.2,.08,.2,.06,-.9); for(const s of [-1,1]) b.add(G3.tab,'#ee9a2c',s*.05,.05,0,.012,.12,.012).add(G3.bola,'#241510',s*.055,.38,.18,.013); return b.mesh() }
-function kardus3(){ const b=new Bentuk().add(kotakBulat(.5,.36,.4,.02),'#c99255',0,.18,0).add(G3.box,'#ecd3a4',0,.362,0,.1,.006,.41).add(G3.box,'#2f9e37',0,.2,.203,.24,.14,.006); return b.mesh() }
+const LABEL_BOX={};
+function kardus3(k){ const m=MENU[k], g=new T3.Group(); g.add(new Bentuk().add(kotakBulat(.5,.36,.4,.02),m.c,0,.18,0).add(G3.box,'#fff',0,.362,0,.1,.006,.41).mesh());
+  LABEL_BOX[k]??=kanvas(256,180,(x,w,h)=>{ x.fillStyle='#fff'; x.fillRect(0,0,w,h); gambar(x,IMG.logo,48,2,160,81); x.fillStyle='#12332f'; x.textAlign='center'; x.font='600 38px Fredoka, sans-serif'; x.fillText(m.n,w/2,118,236); x.fillStyle=m.c; x.fillRect(0,136,w,44); x.fillStyle='#fff'; x.font='600 28px Fredoka, sans-serif'; x.fillText(`isi ${PAK} porsi`,w/2,168) });
+  for(const s of [1,-1]){ const p=new T3.Mesh(new T3.PlaneGeometry(.41,.288),new T3.MeshLambertMaterial({map:LABEL_BOX[k]})); p.position.set(0,.18,s*.2045); if(s<0) p.rotation.y=PI; g.add(p) } return g }
 function panci3(k,isi=true){ const m=MENU[k], b=new Bentuk().add(putar([[0,0],[.15,0],[.17,.03],[.175,.2],[.185,.21],[.16,.21],[.155,.06]]),m.c).add(G3.box,'#23302e',-.2,.15,0,.07,.03,.06).add(G3.box,'#23302e',.2,.15,0,.07,.03,.06); if(isi) b.add(G3.tab,m.isi,0,.175,0,.158,.02,.158).add(G3.bola,m.isi,.03,.18,.02,.09,.025,.07); return b.mesh() }
 
 // ---------- Kampung ----------
@@ -111,7 +114,7 @@ function bangunKampung(){
   halang(-7.7,-7.4,-10,1.3); halang(7.4,7.7,-10,1.3); for(const x of [-7.5,7.5]) for(let i=0;i<9;i++) b.add(G3.kasar,i%2?'#3c9a40':'#4fae4c',x,.45,-4+i*.62,.42,.5,.42,i);
   pot(b,-1.4,-3.1); pot(b,1.1,-3.1,'#ffc928'); pot(b,6.6,.5,'#fff'); pot(b,-6.7,.5); pot(b,5.6,-3,'#ee6c0c');
   // meja dapur & rak
-  b.add(kotakBulat(3.1,.08,.8,.03),'#b9793f',-3.5,.86,-2.75); for(const x of [-4.9,-2.1]) for(const z of [-3.05,-2.45]) b.add(G3.box,'#8f5a2c',x,.42,z,.08,.84,.08); b.add(G3.box,'#a1682f',-3.5,.3,-2.75,2.8,.05,.6).add(G3.tab,'#dfe6e8',-4.5,.42,-2.75,.2,.2,.2).add(G3.tab,'#ffc928',-2.9,.42,-2.75,.18,.2,.18); halang(-5.1,-1.9,-3.3,-2.3);
+  b.add(kotakBulat(3.1,.08,.8,.03),'#b9793f',-3.5,.86,-2.75); for(const x of [-4.9,-2.1]) for(const z of [-3.05,-2.45]) b.add(G3.box,'#8f5a2c',x,.42,z,.08,.84,.08); b.add(G3.box,'#a1682f',-3.5,.3,-2.75,2.8,.05,.6); halang(-5.1,-1.9,-3.3,-2.3);
   for(const y of [.12,.68,1.24]) b.add(kotakBulat(1.9,.06,.55,.02),'#b9793f',3.4,y,-3); for(const x of [2.5,4.3]) for(const z of [-3.22,-2.78]) b.add(G3.box,'#8f5a2c',x,.75,z,.07,1.5,.07); halang(2.4,4.4,-3.3,-2.65);
   b.add(G3.box,'#7a4a24',1.75,.3,-2.95,.5,.06,.4).add(G3.box,'#7a4a24',1.75,.14,-2.95,.4,.28,.3);
   // jemuran
@@ -153,19 +156,19 @@ function bangunBooth(lv){
 
 // ---------- Langit & cahaya ----------
 const WAKTU=[ // jam, atas, bawah, matahari, kuat matahari, kuat langit
-  [5,'#3f5f8a','#f3b48a','#ffb27a',.5,.55],[6.5,'#6db4e0','#ffe2b8','#ffd9a0',.95,.72],[9,'#4fb4ea','#d6f1fb','#fff3dc',1.15,.8],[15,'#4fb0e6','#d9f0f7','#fff0d2',1.1,.78],[17,'#6a9fd0','#ffcf94','#ffbe7a',.95,.68],[18.3,'#3c4f86','#f08c6a','#ff9668',.45,.5],[19.3,'#16224a','#38406e','#8fa3e0',.22,.42],[24,'#101a3c','#28305a','#8fa3e0',.2,.4]];
+  [5,'#3f5f8a','#f3b48a','#ffb27a',.5,.55],[6.5,'#6db4e0','#ffe2b8','#ffd9a0',.95,.72],[9,'#4fb4ea','#d6f1fb','#fff3dc',1.15,.8],[15,'#4fb0e6','#d9f0f7','#fff0d2',1.1,.78],[17,'#6a9fd0','#ffcf94','#ffbe7a',.95,.68],[18.3,'#3c4f86','#f08c6a','#ff9668',.45,.5],[18.9,'#131d42','#38406e','#8fa3e0',.16,.3],[24,'#101a3c','#28305a','#8fa3e0',.14,.28]];
 function aturCahaya(menit,hujan){
   const j=menit/60; let i=0; while(i<WAKTU.length-2&&WAKTU[i+1][0]<j) i++; const a=WAKTU[i],b=WAKTU[i+1],f=Math.max(0,Math.min(1,(j-a[0])/(b[0]-a[0]))), L=(k,g)=>new T3.Color(a[k]).lerp(new T3.Color(b[k]),f).lerp(new T3.Color('#8fa3ad'),g);
   const h=hujan?.62:0, U=langit.material.uniforms; U.a.value.copy(L(1,h)); U.b.value.copy(L(2,h)); layar.fog.color.copy(L(2,h)).convertSRGBToLinear();
   matahari.color.copy(L(3,0)).convertSRGBToLinear(); matahari.intensity=(a[4]+(b[4]-a[4])*f)*(hujan?.45:1); hemi.intensity=(a[5]+(b[5]-a[5])*f+.14)*(hujan?.95:1);
-  const s=Math.max(.12,Math.min(.88,(j-5)/14))*PI; matahari.position.set(Math.cos(s)*24,Math.sin(s)*22+4,15); lampu.intensity=j>17.3||j<5.8?1.1:0; hujanObj.visible=hujan;
+  const s=Math.max(.12,Math.min(.88,(j-5)/14))*PI; matahari.position.set(Math.cos(s)*24,Math.sin(s)*22+4,15); const gelap=j>17.3||j<5.8; lampu.intensity=gelap?.6:0; lampuDapur.intensity=gelap?.85:0; hemi.color.set(j>18.5?0x9db2f0:0xe8f6ff); hujanObj.visible=hujan;
 }
 async function bangunDunia(cv){
   renderer=new T3.WebGLRenderer({canvas:cv,antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.75)); renderer.outputEncoding=T3.sRGBEncoding; renderer.shadowMap.enabled=true; renderer.shadowMap.type=T3.PCFSoftShadowMap;
   layar=new T3.Scene(); layar.fog=new T3.Fog(0xd6f1fb,45,190); kam=new T3.PerspectiveCamera(65,1,.05,400); kam.rotation.order='YXZ'; layar.add(kam);
   langit=new T3.Mesh(new T3.SphereGeometry(300,24,16),new T3.ShaderMaterial({side:T3.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:new T3.Color()},b:{value:new T3.Color()}},vertexShader:'varying float y;void main(){y=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float y;uniform vec3 a;uniform vec3 b;void main(){gl_FragColor=vec4(mix(b,a,pow(clamp(y*1.7,0.,1.),.7)),1.);}'})); layar.add(langit);
   hemi=new T3.HemisphereLight(0xe8f6ff,0xb59a72,.8); layar.add(hemi); matahari=new T3.DirectionalLight(0xffffff,1.1); matahari.castShadow=true; const S=matahari.shadow; S.mapSize.set(2048,2048); Object.assign(S.camera,{left:-17,right:17,top:17,bottom:-17,near:1,far:70}); S.bias=-.0006; S.normalBias=.03; layar.add(matahari);
-  lampu=new T3.PointLight(0xffc878,0,11,1.6); lampu.position.set(0,2.5,-.6); layar.add(lampu);
+  lampu=new T3.PointLight(0xffc878,0,11,1.6); lampu.position.set(0,2.5,-.6); layar.add(lampu); lampuDapur=new T3.PointLight(0xffd9a0,0,8,1.5); lampuDapur.position.set(-3.4,2.5,-1.5); layar.add(lampuDapur);
   IMG.logo=await muat(LOGO); for(const k in MENU) IMG[k]=await muat('data:image/svg+xml,'+encodeURIComponent(cup(k)));
   try{ await Promise.race([document.fonts.load('600 40px Fredoka'),new Promise(r=>setTimeout(r,1500))]) }catch{}
   bangunKampung(); benda=new T3.Group(); layar.add(benda);
@@ -181,4 +184,3 @@ function ukuran(){
   if(!renderer) return; renderer.setSize(w,h,false); kam.aspect=w/h; const v=54*PI/180, hz=58*PI/180; kam.fov=Math.max(v,2*Math.atan(Math.tan(hz/2)/kam.aspect))*180/PI; kam.updateProjectionMatrix();
 }
 const titikLayar=e=>LAYAR.putar?[e.clientY,innerWidth-e.clientX]:[e.clientX,e.clientY];
-function geser(p,dx,dz){ const r=.28, bebas=(x,z)=>!kotak.some(k=>x>k[0]-r&&x<k[1]+r&&z>k[2]-r&&z<k[3]+r)&&Math.abs(x)<30&&z<10.2; if(bebas(p.x+dx,p.z)) p.x+=dx; if(bebas(p.x,p.z+dz)) p.z+=dz }
