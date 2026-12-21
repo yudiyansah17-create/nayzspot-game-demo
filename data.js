@@ -16,54 +16,44 @@ const MENIT = .42, MENIT_JUAL = 1.05; // detik nyata per menit game: malam, dan 
 const MALAM = 1140, BUKA = 360, TUTUP = 540; // 19.00 persiapan, 06.00 booth buka, 09.00 booth tutup
 const LEVEL = [
   {n:'Booth Paket Cuan', isi:'Bubur bayi dan nasi tim, 2 slow cooker'},
-  {n:'Booth Etalase',    isi:'Menu lauk dan mashed potato, 3 slow cooker, etalase kaca', orang:45, biaya:250000},
-  {n:'Booth Juragan',    isi:'Menu mac & cheese dan camilan, QRIS, roll banner, payung', orang:130, biaya:600000},
+  {n:'Booth Etalase',    isi:'Menu lauk dan mashed potato, 3 slow cooker, etalase kaca', orang:45, biaya:350000},
+  {n:'Booth Juragan',    isi:'Menu mac & cheese dan camilan, QRIS, roll banner, payung', orang:130, biaya:900000},
 ];
 const TABUNGAN = 1000000;
 
+// Warga yang punya hati di buku pelanggan. mulai = hari pertama ia ikut membeli sendiri, butuh = pilihan cerita yang harus terjadi
 const WARGA = {
-  tini:  {n:'Bu Tini',      k:'Tetangga sebelah, ibunya Gilang', suka:'bubur', rupa:{t:'jilbab',j:'#1f7a8c',b:'#ffb1c8',r:'#2f3f63',k:'#e3a878',a:'#ffd44d'},
-    kata:['Gilang baru belajar makan, Bun. Semoga cocok ya.','Tadi Gilang habis semangkuk. Biasanya dilepeh terus!','Saya ceritakan ke grup arisan ya, biar pada mampir.','Kalau butuh apa-apa, ketuk saja rumah saya.']},
-  dadang:{n:'Pak Dadang',   k:'Tukang ojek pangkalan, selalu buru-buru', suka:'tim', sabar:.7, rupa:{t:'ayah',b:'#2f9e37',r:'#3b3b40',k:'#cf9163'},
-    kata:['Cepat ya, Bun. Ada penumpang nunggu.','Anak saya si Ujang suka yang ada wortelnya.','Penumpang saya sering tanya bubur ini, saya tunjukkan jalannya.','Kalau kurir telat, bilang saya saja.']},
-  enok:  {n:'Nenek Enok',   k:'Mengasuh cucu sendirian', suka:'bubur', sabar:1.6, rupa:{t:'nenek',b:'#8a3b62',r:'#6a7b3a',k:'#e3a878',a:'#b5e08a'},
-    kata:['Pelan-pelan saja, Neng. Nenek tidak buru-buru.','Cucu Nenek ditinggal ibunya kerja di kota.','Dulu Nenek juga jualan, nasi uduk di dekat stasiun.','Neng ini rajin. Ibumu pasti bangga.']},
-  wulan: {n:'Mbak Wulan',   k:'Ibu muda yang suka bikin video', suka:'mashed', rupa:{t:'jilbab',j:'#d59a1c',b:'#7a5aa0',r:'#2f3f63',k:'#f2c49b',a:'#8fd8ea'},
-    kata:['Lucu banget booth-nya! Boleh difoto?','Followers-ku banyak yang tanya MPASI, lho.','Yang kuning ini enak difoto, enak dimakan juga.','Nanti aku bikin seri “sarapan si kecil” di sini ya.']},
-  hasan: {n:'Pak RT Hasan', k:'Ketua RT dan pengurus posyandu', suka:'tim', rupa:{t:'ayah',b:'#1f7a8c',r:'#2f3f63',k:'#e3a878'},
-    kata:['Usaha warga begini harus didukung.','Tempatnya bersih. Bagus, pertahankan.','Posyandu butuh makanan tambahan, nanti kita obrolkan.','Kalau ada yang mengganggu, lapor saya.']},
+  tini:  {n:'Bu Tini',      k:'Tetangga sebelah, ibunya Gilang', suka:'bubur', mulai:2, rupa:{t:'jilbab',j:'#4f8f8b',b:'#c98592',k:'#d9a27a',a:'#e7c65a',g:1.1,h:.96},
+    kata:['Gilang lagi mau makan, nih. Alhamdulillah.','Tadi malah minta nambah, lho.','Saya cerita ke temen arisan, ya, Bun.','Kalau butuh apa-apa, ketuk aja.']},
+  enok:  {n:'Nenek Enok',   k:'Mengasuh cucunya, Dafa', suka:'bubur', sabar:1.6, mulai:4, rupa:{t:'nenek',b:'#7d4a60',r:'#6b5138',j:'#c4b08f',k:'#b98259',u:1,h:.93},
+    kata:['Jangan panas-panas, ya, Neng.','Dafa mah kalau bubur ini diem.','Pelan-pelan aja, Neng. Nenek nggak buru-buru.','Neng udah sarapan belum?']},
+  dadang:{n:'Pak Dadang',   k:'Tukang ojek pangkalan, ayahnya Ujang', suka:'tim', sabar:.7, mulai:4, rupa:{t:'ayah',b:'#3c7a4b',r:'#3b3f45',k:'#9c6a45',kumis:1,jaket:1,u:.45,helm:'#2b2f33'},
+    kata:['Tim satu, Bun. Buru-buru, nih.','Ujang nungguin.','Motor nyala, Bun. Kalau mati, repot.','Makasih, Bun. Pas banget.']},
+  wirya: {n:'Pak RT Wirya', k:'Ketua RT 03 dan pengurus posyandu', suka:'tim', mulai:11, rupa:{t:'ayah',b:'#8f7f5c',r:'#2f3440',k:'#b57f57',kcm:1,u:.8,peci:1,kemeja:1,g:1.12,panjang:1},
+    kata:['Usaha warga harus didukung.','Pulpen saya ada yang lihat?','Bersih tempatnya. Pertahankan.','Saya beli sebagai warga, bukan sebagai RT.']},
+  wulan: {n:'Mbak Wulan',   k:'Ibu muda yang suka bikin video', suka:'mashed', mulai:6, rupa:{t:'jilbab',j:'#c9a24d',b:'#6f6388',k:'#e2b48c',a:'#8fb9c9',g:.94,h:1.02},
+    kata:['Hari ini aku nggak videoin, kok. Beli doang.','Bayiku tidur dua jam, Bun. Rekor!','Enak ya, di sini rame.','Bun, makasih, ya, waktu itu.']},
+  yayan: {n:'Yayan',        k:'Dulu satu pabrik dengan Sari', suka:'bubur', mulai:14, butuh:'menyapa', rupa:{t:'ayah',b:'#4a6f9c',r:'#3a3d44',k:'#a8744c',jenggot:1,lengan:'pendek',g:.92,h:1.03},
+    kata:['Rini titip salam, Mbak.','Saya beli buat contoh, Mbak. Eh, bukan nyontek.','Kipasnya udah nggak ada, ya, sekarang.','Lipatan lapnya masih sama, Mbak.']},
+  imas:  {n:'Ceu Imas',     k:'Pemilik warung nasi uduk', suka:'tim', mulai:17, butuh:'berdamai', rupa:{t:'jilbab',j:'#7a3f3a',b:'#a65f3f',k:'#c08a60',u:.6,g:1.16,h:.98,celemek:'#d8cdb4'},
+    kata:['Yang ini kurang asin. Ya iya, buat bayi.','Ibunya suruh makan di saya.','Bangkunya jangan ditarik-tarik.','Rame, ya. Bagus.']},
+  iwan:  {n:'Bang Iwan',    k:'Badannya besar, takut kucing', suka:'tim', mulai:15, butuh:'sarapan', rupa:{t:'ayah',b:'#24262b',r:'#33363c',k:'#8f5f3e',jenggot:1,tato:1,lengan:'pendek',g:1.24,h:1.1,botak:1},
+    kata:['Bayar, nih. Beneran bayar.','Buat ponakan.','Ada kucing nggak di sini?','Aman, Bu.']},
 };
-const NAYA = ['Bunda, aku mau sekolah yang ada perosotannya!','Tadi aku hitung ayamnya, ada tiga!','Bunda capek? Sini aku pijat.','Kalau tabungannya penuh, tasku warna kuning ya?','Aku sudah bisa nulis nama sendiri: N-A-Y-A.'];
-
-// Kejadian cerita. siapa = warga yang datang, jam = menit sejak tengah malam. Efek: uang, rep, hati, lalu fungsi khusus.
-const CERITA = [
-  {id:'utang',  hari:2, jam:395, siapa:'enok', t:'Neng, uang Nenek kurang. Boleh minta bubur satu buat cucu? Nanti Nenek bayar.',
-    p:[{l:'Gratis saja, Nek',o:'Ya Allah, terima kasih, Neng. Nenek doakan laris.',uang:-2500,rep:.15,hati:2},
-       {l:'Boleh, saya catat dulu',o:'Nenek pasti bayar. Dua hari lagi ya, Neng.',rep:.05,hati:1,piutang:5000},
-       {l:'Maaf, belum bisa',o:'Tidak apa-apa, Neng. Nenek mengerti.',rep:-.1,hati:-1}]},
-  {id:'saingan',hari:3, jam:380, siapa:'dadang', t:'Bun, sudah lihat? Di ujung jalan ada yang jualan bubur murah. Orang-orang mulai ke sana.',
-    p:[{l:'Beri potongan harga hari ini',o:'Nah, begitu dong! Saya kabari penumpang saya.',buff:['diskon',1]},
-       {l:'Tetap jaga mutu dan kebersihan',o:'Betul juga. Buat anak kecil, orang cari yang bersih.',rep:.2}], lalu:'saingan'},
-  {id:'video',  hari:4, jam:440, siapa:'wulan', t:'Bun, aku mau bikin video booth ini. Boleh minta satu porsi buat contoh?',
-    p:[{l:'Boleh, silakan',o:'Asyik! Besok tayang ya, siap-siap ramai!',uang:-2500,hati:2,buff:['viral',2]},
-       {l:'Bayar seperti biasa ya',o:'Hehe, oke. Fotonya nanti aku kirim saja.',uang:5000}]},
-  {id:'posyandu',hari:5, jam:430, siapa:'hasan', t:'Besok pagi ada posyandu. Bisa siapkan 10 porsi bubur bayi? Saya ambil jam 8, dibayar lebih Rp 20.000.',
-    p:[{l:'Siap, Pak RT!',o:'Mantap. Masak lebih malam ini, saya ambil jam 8 ya.',hati:1,borongan:1},
-       {l:'Belum sanggup, Pak',o:'Tidak apa-apa. Lain kali saya kabari lagi.'}]},
-  {id:'preman', hari:7, jam:455, siapa:'preman', t:'Jualan di sini ada uang keamanannya, Bu. Lima belas ribu sehari.',
-    p:[{l:'Bayar Rp 15.000',o:'Nah, gitu dong. Besok-besok saya mampir lagi.',uang:-15000},
-       {l:'Panggil Pak RT',o:'Pak RT datang dan orang itu buru-buru pergi. Warga bertepuk tangan.',butuh:['hasan',2],rep:.25},
-       {l:'Tolak dengan tegas',o:'Dia menggerutu dan menakuti pembeli. Hari ini agak sepi.',buff:['sepi',1]}]},
-  {id:'demam',  hari:8, jam:368, siapa:'naya', t:'Bunda... badanku panas.',
-    p:[{l:'Temani Naya sampai jam 7',o:'Naya tidur nyenyak setelah dikompres. Demamnya turun.',jam:420,rep:.1},
-       {l:'Titip Naya ke Bu Tini',o:'Bu Tini senang membantu dan Naya cepat pulih.',butuh:['tini',2]}]},
-  // Kejadian acak setelah hari ke-8
-  {id:'r1', jam:390, siapa:'tini', t:'Bun, teman arisan saya mau coba. Boleh dapat potongan harga hari ini?',
-    p:[{l:'Boleh, khusus hari ini',o:'Asyik, saya kabari mereka sekarang!',hati:1,buff:['diskon',1]},{l:'Harga tetap ya, Bu',o:'Oh, baik. Tetap saya ajak kok.'}]},
-  {id:'r2', jam:440, siapa:'hasan', t:'Besok posyandu lagi. Bisa 10 porsi bubur bayi jam 8? Tambahannya tetap Rp 20.000.',
-    p:[{l:'Siap, Pak RT!',o:'Terima kasih. Jam 8 saya ambil.',hati:1,borongan:1},{l:'Belum sanggup, Pak',o:'Baik, lain kali ya.'}]},
-  {id:'r3', jam:420, siapa:'wulan', t:'Videonya ramai lagi! Mau kubuatkan yang baru? Cukup satu porsi gratis.',
-    p:[{l:'Mau, ini satu porsi',o:'Oke, besok tayang!',uang:-2500,hati:1,buff:['viral',2]},{l:'Lain kali saja',o:'Siap, Bun.'}]},
-  {id:'r4', jam:460, siapa:'enok', t:'Neng, ini singkong dari kebun. Terima ya, buat Naya.',
-    p:[{l:'Terima kasih banyak, Nek!',o:'Nenek yang terima kasih. Buburnya bikin cucu Nenek gemuk.',hati:1,rep:.1}]},
-];
+// Tokoh lain dalam cerita
+const TOKOH = {
+  sari:  {n:'Bunda Sari', rupa:{t:'jilbab',j:'#8c6a57',b:'#466b57',k:'#d8a47c',celemek:1}},
+  naya:  {n:'Naya',       rupa:{t:'anak',k:'#dcab83',b:'#d9a63a',r:'#5d7f92'}, skala:.7},
+  fajar: {n:'Fajar, kurir', rupa:{t:'ayah',b:'#2f8a48',r:'#2f3f63',k:'#b98259',jaket:1,topi:'#2f8a48',g:.92}},
+  guru:  {n:'Bu Guru',    rupa:{t:'jilbab',j:'#5f7fa6',b:'#e3dccb',r:'#38486a',k:'#cf9c74',kcm:1}},
+  ibu:   {n:'Pembeli',    rupa:{t:'jilbab',j:'#5b5f7a',b:'#9a6b62',k:'#cf9c74',a:'#cfe0b4'}},
+  baru:  {n:'Pembeli baru', rupa:{t:'jilbab',j:'#a9b7a0',b:'#7a8f9c',k:'#dcab83',a:'#e9b8bf'}},
+  enokb: {n:'Nenek Enok', rupa:{...WARGA.enok.rupa,a:'#a9c48b'}},
+  arif:  {n:'Mas Arif',   rupa:{t:'ayah',b:'#5a6f86',r:'#33363c',k:'#a8744c',jenggot:1,u:.15}},
+  ratna: {n:'Bidan Ratna', rupa:{t:'jilbab',j:'#f0ece2',b:'#7fa6b3',k:'#cf9c74',u:.35,kcm:1}},
+  ujang: {n:'Ujang',      rupa:{t:'balita',b:'#e07b3c',r:'#4a5a78',k:'#a8744c',helm:'#e2b52f'}, skala:.55},
+  kurir: {n:'Kurir',      rupa:{t:'ayah',b:'#2f8a48',r:'#2f3f63',k:'#b98259'}},
+};
+// Ramainya pagi menurut cerita, hari 1-18
+const RAMAI = {2:1.1,7:.85,8:.9,9:1.15,10:1.15,11:.95,14:1.2,15:0,16:.6};
+const NAYA = ['Bunda, aku mau sekolah yang ada perosotannya!','Tadi aku hitung ayamnya, ada tiga!','Bunda capek? Sini aku pijat.','Kalau kalengnya penuh, tasku warna kuning, ya?','Aku udah bisa nulis nama sendiri: N-A-Y-A.'];

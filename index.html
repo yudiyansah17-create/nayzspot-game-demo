@@ -107,6 +107,23 @@ body,#app,#app *{-webkit-touch-callout:none;-webkit-user-select:none;user-select
 .pot svg,.brs>svg,#nota li svg{height:auto}#nota li svg{margin:0 auto .15rem}
 .lapor section{display:grid;gap:.55rem;align-content:start}.lapor dl div{padding:.28rem 0}.lapor .sum{font-size:2.1rem}.lapor .hist{height:6rem}.cat{background:#fff0bd;border-radius:1rem 1rem 1rem .3rem;padding:.6rem .8rem;font-size:.92rem;line-height:1.35}
 #besok,#hp [data-pesan]{position:-webkit-sticky;position:sticky;bottom:.3rem;z-index:2}
+/* ---------- cerita ---------- */
+#tirai.panggung{background:none;padding:0;display:block}
+#adegan{position:absolute;inset:0;cursor:pointer}
+.adAtas{position:absolute;left:calc(.7rem + var(--sl));right:calc(.7rem + var(--sr));top:calc(.6rem + var(--st));display:flex;justify-content:space-between;align-items:center}.adAtas span{background:var(--deep);color:#fff;border-radius:.9rem .9rem .9rem .25rem;padding:.55rem .9rem;font-weight:500}.adAtas b{color:var(--yel);margin-left:.6rem;font-family:var(--t)}.adAtas .alt{background:#fff}
+.adBawah{position:absolute;left:calc(.9rem + var(--sl));right:calc(.9rem + var(--sr));bottom:calc(.7rem + var(--sb));display:grid;justify-items:center}
+.adKotak{background:#fffaf0;border-radius:1.4rem 1.4rem 1.4rem .4rem;padding:.8rem 1.2rem .75rem;width:min(44rem,100%);min-height:5.6rem;display:grid;grid-template-columns:minmax(0,1fr);gap:.2rem .9rem;align-content:center;box-shadow:0 .3rem 0 #0a3f3966}
+.adKotak.berfoto{grid-template-columns:auto minmax(0,1fr)}.adKotak h3{color:var(--deep);font-size:1.05rem;margin:0 0 .15rem}.adKotak p{font-size:1.2rem;line-height:1.38;margin:0}.adKotak i{color:#6b5a48;font-style:italic;font-size:.95em}
+.adKotak.ket,.adKotak.kabar{background:#12332fee;color:#fff}.adKotak.ket p{font-size:1.1rem}.adKotak.ket i,.adKotak.kabar i{color:#ffe59a}.adKotak.kabar h3{color:var(--yel)}
+.adKotak .wa{background:#dff3d4;border-radius:.3rem 1rem 1rem 1rem;padding:.5rem .8rem;justify-self:start;align-self:center}
+.adLanjut{grid-column:1/-1;justify-self:end;font-size:.84rem;color:#6b5a48}.ket .adLanjut,.kabar .adLanjut{color:#bfe3da}
+.adPilih{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.5rem;margin-top:.45rem}.adPilih button{text-align:left;font-size:1.02rem;line-height:1.2;min-height:3.2rem;padding:.5rem .8rem;border-radius:1rem 1rem 1rem .3rem}.adKotak:not(.ket) .adPilih button{box-shadow:inset 0 0 0 .12rem #0c8f8244}
+.adHati{position:absolute;left:50%;top:calc(.8rem + var(--st));transform:translateX(-50%);background:#fff;color:#b3261e;font:600 1.1rem/1 var(--t);padding:.65rem 1rem;border-radius:1rem 1rem 1rem .3rem}
+.foto{width:4.6rem;height:4.6rem;border-radius:1.2rem 1.2rem 1.2rem .35rem;object-fit:cover;display:block}.dlg .foto{width:5.75rem;height:5.75rem}
+.kunj{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.6rem}.kunj button{background:var(--mint);border-radius:1.2rem 1.2rem 1.2rem .35rem;padding:.6rem;display:grid;justify-items:center;align-content:start;gap:.2rem;font:400 .86rem/1.25 Roboto,sans-serif;color:var(--ink);text-align:center}.kunj b{font:600 1rem/1.15 var(--t)}.kunj .foto{width:5.2rem;height:5.2rem}
+.sempit .kunj{gap:.4rem}.sempit .kunj .foto{width:4rem;height:4rem}
+.brs.wrg{grid-template-columns:4.6rem minmax(0,1fr);align-items:start}.wrg em{display:block;font-style:normal;background:#fff0bd;border-radius:.6rem;padding:.3rem .55rem;margin-top:.3rem}
+#gelap{display:grid;place-content:center;text-align:center;color:#fff;font:600 2.3rem/1.15 var(--t)}#gelap small{display:block;font-size:1.1rem;color:var(--yel);margin-bottom:.4rem}
 </style></head><body>
 <div id="ukur"></div>
 <div id="app">
@@ -133,5 +150,5 @@ body,#app,#app *{-webkit-touch-callout:none;-webkit-user-select:none;user-select
 <div id="tirai" hidden></div><div id="gelap"></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="data.js?v=4"></script><script src="gambar.js?v=4"></script><script src="dunia.js?v=4"></script><script src="game.js?v=4"></script>
+<script src="data.js?v=5"></script><script src="naskah.js?v=5"></script><script src="gambar.js?v=5"></script><script src="dunia.js?v=5"></script><script src="tokoh.js?v=5"></script><script src="tempat.js?v=5"></script><script src="adegan.js?v=5"></script><script src="game.js?v=5"></script>
 </body></html>

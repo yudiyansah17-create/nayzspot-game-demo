@@ -2,14 +2,17 @@
 // Alur permainan: waktu, stok, pelanggan, cerita, HP, dan layar.
 const $=i=>document.getElementById(i), rp=n=>(n<0?'-':'')+'Rp '+Math.abs(Math.round(n)).toLocaleString('id-ID'), clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)];
 const KEY='nayzspot-life-v1', koma=x=>x.toFixed(1).replace('.',','), jam=m=>`${String(Math.floor(m/60)).padStart(2,'0')}.${String(Math.floor(m%60/5)*5).padStart(2,'0')}`;
-const RUPA_LAIN={naya:{n:'Naya',rupa:{t:'anak',k:'#edbd92',b:'#ffc928',r:'#ee6c0c'}},preman:{n:'Orang tak dikenal',rupa:{t:'ayah',k:'#cf9163',b:'#23282a',r:'#3b3b40'}},kurir:{n:'Kurir',rupa:{t:'ayah',k:'#e3a878',b:'#2f9e37'}}};
-const siapa=id=>WARGA[id]||RUPA_LAIN[id];
+const siapa=id=>WARGA[id]||TOKOH[id];
 let G,mode='judul',panel=null,acts=[],orangs=[],kurir=null,T=0,kataT,ac,simpanT=0,naya,bunda,ayams=[],kompor=[],panciObj={},kardusObj=[],papanBuka,saingan,datangT=2,jeda=[],slot=[null,null,null],keranjang={},tabHp='belanja',motorLewat;
-const baru=()=>({v:1,fase:'malam',hari:1,menit:MALAM,uang:150000,rep:3,level:1,orang:0,tabung:0,gudang:{},masak:[null,null,null],pots:{},tray:[],kirim:[],boxes:[],buka:false,hati:{tini:0,dadang:0,enok:0,wulan:0,hasan:0},temu:{},cerita:[],buff:{},piutang:null,borongan:0,brosur:0,acara:null,hist:[],harga:Object.fromEntries(Object.entries(MENU).map(([k,m])=>[k,m.h])),hujan:false,stat:st0(),utang:0,mute:false,tamat:false,naya:0});
+const baru=()=>({v:1,fase:'malam',hari:1,menit:MALAM,uang:100000,rep:3,level:1,orang:0,tabung:0,gudang:{},masak:[null,null,null],pots:{},tray:[],kirim:[],boxes:[],buka:false,hati:hati0(),temu:{},lihat:[],ingat:{},catatan:{},bab:0,kabar:'',buff:{},borongan:0,brosur:0,acara:null,hist:[],harga:Object.fromEntries(Object.entries(MENU).map(([k,m])=>[k,m.h])),hujan:false,stat:st0(),utang:0,mute:false,tamat:false,naya:0});
+const hati0=()=>Object.fromEntries(Object.keys(WARGA).map(k=>[k,0]));
 const st0=()=>({omzet:0,belanja:0,lain:0,orang:0,pergi:0});
-const simpan=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(G)) }catch{} };
+const simpan=()=>{ if(AD) return; try{ localStorage.setItem(KEY,JSON.stringify(G)) }catch{} };
 // Simpanan versi lama (jualan seharian) dibawa ke malam persiapan
-function rapikan(s){ for(const k of s.tray||[]) s.pots[k]=(s.pots[k]||0)+1; s.tray=[]; if(s.fase) return s;
+function rapikan(s){ s=rapikanStok(s); if(s.lihat) return s;
+  // Simpanan sebelum ada cerita: uang, level, tabungan, dan hati tetap; hari diulang dari 1 supaya ceritanya bisa diikuti
+  const t=s.hati, h=Object.assign(hati0(),{tini:t.tini,dadang:t.dadang,enok:t.enok,wulan:t.wulan,wirya:t.hasan||0}); return Object.assign(baru(),{uang:s.uang,rep:s.rep,level:s.level,orang:s.orang,tabung:s.tabung,gudang:s.gudang,harga:s.harga,utang:s.utang||0,mute:s.mute,tamat:s.tamat,hati:h}) }
+function rapikanStok(s){ for(const k of s.tray||[]) s.pots[k]=(s.pots[k]||0)+1; s.tray=[]; if(s.fase) return s;
   const isi=(o,k,n)=>o[k]=(o[k]||0)+n; for(const b of [...s.boxes,...s.kirim]) isi(s.gudang,b.k,b.n); if(s.hold) isi(s.hold.t==='panci'?s.pots:s.gudang,s.hold.k,s.hold.n); for(const c of s.masak) if(c) isi(s.pots,c.k,c.n);
   return Object.assign(s,{fase:'malam',menit:MALAM,buka:false,boxes:[],kirim:[],masak:[null,null,null],hold:undefined}) }
 const muatSimpan=()=>{ try{ const s=JSON.parse(localStorage.getItem(KEY)); return s&&s.v===1?rapikan(s):null }catch{ return null } };
@@ -25,17 +28,9 @@ function bunyi(n,type='triangle',v=.11){ if(G.mute) return; try{ ac??=new (windo
 // ---------- Panel ----------
 function buka(html,kelas='panel'){ panel=true; const t=$('tirai'); t.innerHTML=kelas?`<div class="${kelas}" role="dialog" aria-modal="true">${html}</div>`:html; t.hidden=false; (t.querySelector('.big:not(:disabled)')||t.querySelector('button'))?.focus({preventScroll:true}); return t }
 function tutup(){ panel=null; $('tirai').hidden=true; $('tirai').innerHTML=''; hud(); $('cv').focus({preventScroll:true}) }
-const gambarPotret=id=>{ const o=siapa(id).rupa; return o.t==='anak'?potret(o).replace('aria-hidden="true">','aria-hidden="true"><circle cx="48" cy="70" r="22" fill="#2a2220"/><circle cx="152" cy="70" r="22" fill="#2a2220"/>'):potret(o) };
 function bicara(id,teks,pilih){ // pilih: [[label, fungsi, terkunci]]
-  const t=buka(`<div class="dlg">${gambarPotret(id)}<div><h3></h3><p></p></div></div><div class="pilih"></div>`); t.querySelector('h3').textContent=siapa(id).n; t.querySelector('p').textContent=teks;
+  const t=buka(`<div class="dlg">${fotoTag(id)}<div><h3></h3><p></p></div></div><div class="pilih"></div>`); t.querySelector('h3').textContent=siapa(id).n; t.querySelector('p').textContent=teks;
   t.querySelector('.pilih').append(...pilih.map(([l,f,kunci],i)=>{ const b=document.createElement('button'); b.className=pilih.length===1?'big':'alt'; b.textContent=l+(kunci?` (${kunci})`:''); b.disabled=!!kunci; b.onclick=()=>{ tutup(); f&&f() }; return b })); bunyi([440,520]);
-}
-function mainkan(c){
-  bicara(c.siapa,c.t,c.p.map(p=>{ const kunci=p.butuh&&G.hati[p.butuh[0]]<p.butuh[1]?`butuh ${p.butuh[1]} hati ${siapa(p.butuh[0]).n}`:p.uang<0&&G.uang<-p.uang?'uang kurang':''; return [p.l,()=>{
-    if(p.uang) uang(p.uang); if(p.rep) reput(p.rep); if(p.hati) hati(c.siapa,p.hati); if(p.buff) G.buff[p.buff[0]]=p.buff[1]===2?[G.hari+1,G.hari+1]:[G.hari,G.hari];
-    if(p.piutang) G.piutang={n:p.piutang,hari:G.hari+2}; if(p.borongan) G.borongan=G.hari+1; if(p.jam) G.menit=Math.max(G.menit,p.jam); if(c.lalu==='saingan') pasangSaingan(); simpan();
-    bicara(c.siapa==='naya'?'naya':c.siapa,p.o,[['Lanjut']]);
-  },kunci] }));
 }
 
 // ---------- Orang berjalan ----------
@@ -53,28 +48,30 @@ function hilang(o){ orangs=orangs.filter(x=>x!==o); acts=acts.filter(a=>a.o!==o)
 function pulang(o){ const s=Math.random()<.5?-1:1; o.hadap=undefined; o.path=[[o.m.position.x+s*.4,3.9],[s*24,3.9]]; o.laju=2.5; o.sampai=hilang; if(o.l){ o.m.remove(o.l.s); o.l.s.material.map.dispose(); o.l=null } acts=acts.filter(a=>a.o!==o) }
 
 // ---------- Pelanggan ----------
-function ramai(){ const m=menus(), ws=m.reduce((s,k)=>s+MENU[k].w,0), mahal=m.reduce((s,k)=>s+harga(k)/MENU[k].h*MENU[k].w,0)/ws; return (.62+G.rep*.125)*(1+(G.level-1)*.26)*(G.hujan?.65:1)*clamp(1-1.4*(mahal-1),.35,1.4)*(berlaku('diskon')?1.12:1)*(berlaku('viral')?1.4:1)*(berlaku('sepi')?.6:1)*(G.brosur===G.hari?1.25:1) }
-const hitung=(a,k)=>a.filter(x=>x===k).length, antre=()=>slot.filter(o=>o&&o.isi&&o.sabar!==undefined), titipan=()=>G.borongan&&G.hari>=G.borongan?PAK:0;
+function ramai(){ const m=menus(), ws=m.reduce((s,k)=>s+MENU[k].w,0), mahal=m.reduce((s,k)=>s+harga(k)/MENU[k].h*MENU[k].w,0)/ws; return (.62+G.rep*.125)*(1+(G.level-1)*.26)*(G.hujan?.65:1)*clamp(1-1.4*(mahal-1),.35,1.4)*(berlaku('diskon')?1.12:1)*(berlaku('viral')?1.25:1)*(berlaku('viral2')?1.12:1)*(G.brosur===G.hari?1.25:1)*(G.hari<=AKHIR_NASKAH?RAMAI[G.hari]??1:1) }
+const hitung=(a,k)=>a.filter(x=>x===k).length, antre=()=>slot.filter(o=>o&&o.isi&&o.sabar!==undefined), titipan=()=>G.borongan&&G.hari>=G.borongan.hari?G.borongan.n:0;
 // Porsi yang masih bisa dijual: isi panci dikurangi pesanan yang sedang menunggu dan titipan Pak RT
 const sisa=k=>Math.max(0,(G.pots[k]||0)+hitung(G.tray,k)-antre().reduce((a,o)=>a+hitung(o.isi,k),0)-(k==='bubur'?titipan():0)), adaSisa=()=>menus().some(k=>sisa(k)>0);
 const JML=[[.5,.86],[.36,.76],[.27,.66]];
 function pesan(w){ const r=Math.random(), [a,b]=JML[G.level-1], n=1+(r>a)+(r>b), o=[]; for(let i=0;i<n;i++){ const bb=menus().filter(k=>sisa(k)>hitung(o,k)).map(k=>[k,MENU[k].w*clamp(2-G.harga[k]/MENU[k].h,.3,1.4)*(w&&w.suka===k?3:1)]); if(!bb.length) break; let q=Math.random()*bb.reduce((a,x)=>a+x[1],0), k=bb[0][0]; for(const [x,v] of bb) if((q-=v)<=0){ k=x; break } o.push(k) } return o }
-const perkiraan=()=>Math.round((TUTUP-BUKA)*MENIT_JUAL/10.2*ramai()*(3-JML[G.level-1][0]-JML[G.level-1][1])*.95)+titipan();
+const perkiraan=()=>Math.max(6,Math.round((TUTUP-BUKA)*MENIT_JUAL/10.2*ramai()*(3-JML[G.level-1][0]-JML[G.level-1][1])*.95))+titipan();
 function pelanggan(){
   const i=pick([0,1,2].filter(i=>!slot[i])); if(i===undefined) return;
-  const ada=Object.keys(WARGA).filter(k=>!G.temu[k]&&!orangs.some(o=>o.id===k)), id=ada.length&&Math.random()<.4?pick(ada):null, w=id&&WARGA[id], q=Math.random();
-  const rupa=w?w.rupa:{t:q<.62?'jilbab':q<.84?'ayah':'nenek',k:pick(KULIT),j:pick(KAIN),b:pick(KAIN),r:pick(KAIN),a:Math.random()<.6?pick(BAYI):0};
+  const ada=Object.keys(WARGA).filter(k=>!G.temu[k]&&bolehBeli(k,WARGA[k])&&!orangs.some(o=>o.id===k)), titip=G.bab>1?ada.filter(k=>G.hati[k]>=3):[], id=titip.length&&Math.random()<.7?pick(titip):ada.length&&Math.random()<.4?pick(ada):null, w=id&&WARGA[id], q=Math.random();
+  const rupa=w?w.rupa:{t:q<.62?'jilbab':q<.84?'ayah':'nenek',k:pick(KULIT),j:pick(KAIN),b:pick(KAIN),r:q>=.62?pick(CELANA):0,g:rnd(.94,1.12),h:rnd(.96,1.04),kemeja:1,u:q>=.84?1:Math.random()<.3?.4:0,kumis:Math.random()<.3,a:Math.random()<.6?pick(BAYI):0};
   const sx=Math.random()<.5?-1:1, x=(i-1)*.95, o=jalanOrang(rupa,sx*17,3.9,[[x,3.9],[x,2.55]],2.3); o.id=id; o.slot=i; slot[i]=o;
-  o.sampai=()=>{ o.hadap=PI; const isi=pesan(w); if(!isi.length){ slot[i]=null; kata('Sudah habis ya, Bun? Besok saya datang lebih pagi.',w?w.n:'Pembeli'); return pulang(o) } o.isi=isi; o.sabar=1; o.maks=(38+o.isi.length*5)*(w&&w.sabar||1)*(G.level>2?1.15:1)*(G.hari===1?1.6:1); o.l=label(288,w?154:142,1.05); o.l.s.position.set(0,1.98,0); o.m.add(o.l.s); o.nama=w?w.n:''; balon(o.l,o.isi,1,o.nama); o.gb=10;
+  o.sampai=()=>{ o.hadap=PI; const isi=pesan(w); if(!isi.length){ slot[i]=null; kata('Sudah habis ya, Bun? Besok saya datang lebih pagi.',w?w.n:'Pembeli'); return pulang(o) } o.isi=isi; o.sabar=1; o.maks=(38+o.isi.length*5)*(w&&w.sabar||1)*(G.level>2?1.15:1)*(G.hari===1?1.6:1)*(berlaku('sabar')?1.2:1)*(berlaku('kesal')?.88:1); o.l=label(288,w?154:142,1.05); o.l.s.position.set(0,1.98,0); o.m.add(o.l.s); o.nama=w?w.n:''; balon(o.l,o.isi,1,o.nama); o.gb=10;
     aksi({o,y:1.3,p:o.m.position,b:[.75,1.5,.6],go:()=>pilihFokus(o)}); hud(); bunyi([392],'sine',.07) };
 }
 function urusPelanggan(dt){
-  if(G.buka&&G.menit<TUTUP-4&&adaSisa()){ datangT-=dt*ramai(); if(datangT<=0&&slot.includes(null)){ datangT=rnd(6.5,14); pelanggan() } }
+  const ac=acaraPagi(); if(G.buka&&G.menit<TUTUP-4&&adaSisa()&&!(ac&&G.menit>=ac[1]-2)){ datangT-=dt*ramai(); if(datangT<=0&&slot.includes(null)){ datangT=rnd(6.5,14); pelanggan() } }
   for(const o of slot) if(o&&o.sabar!==undefined){ o.sabar-=dt/o.maks; const g=Math.ceil(o.sabar*10); if(g!==o.gb){ o.gb=g; balon(o.l,o.isi,Math.max(0,o.sabar),o.nama) } if(o.sabar<=0){ G.stat.pergi++; reput(-.08); if(o.id) G.temu[o.id]=1; kata(o.id?'Maaf Bun, saya duluan ya, keburu siang.':'Seorang pembeli pergi karena menunggu terlalu lama.',o.nama); bunyi([220,165],'sawtooth',.05); lepas(o) } }
 }
 function lepas(o){ slot[o.slot]=null; delete o.sabar; pulang(o) }
 function kembalikan(){ for(const k of G.tray) G.pots[k]=(G.pots[k]||0)+1; G.tray=[] }
-function pilihFokus(o){ if(o===fokus) return; kembalikan(); fokus=o; hud() }
+// Kemampuan "Diingat": kesukaan langganan langsung terisi
+function ingatkan(){ const o=fokus, w=o&&o.id&&WARGA[o.id]; if(!w||!G.bab||G.hati[o.id]<2) return; let n=0; while(hitung(G.tray,w.suka)<hitung(o.isi,w.suka)&&G.pots[w.suka]>0){ G.pots[w.suka]--; G.tray.push(w.suka); n++ } if(n) kata(`Sudah hafal pesanan ${w.n}: ${MENU[w.suka].n.toLowerCase()} langsung terisi.`) }
+function pilihFokus(o){ if(o===fokus) return; kembalikan(); fokus=o; ingatkan(); hud() }
 function ambil(k){
   if(!fokus) return kata('Tunggu pembeli datang dulu.'); if(hitung(G.tray,k)>=hitung(fokus.isi,k)){ bunyi([200,180],'square',.04); return kata(hitung(fokus.isi,k)?`${MENU[k].n} untuk pesanan ini sudah cukup.`:`Pesanan ini tidak pakai ${MENU[k].n.toLowerCase()}.`) }
   if(!(G.pots[k]>0)) return kata(`${MENU[k].n} habis.`); G.pots[k]--; G.tray.push(k); bunyi([520+Object.keys(MENU).indexOf(k)*45]); segar();
@@ -96,18 +93,19 @@ function kembalian(o,h,bayar){
 }
 function lunas(o,n,diam){
   uang(n,'omzet'); G.stat.orang++; G.orang++; reput(o.cepat?.012:.006); bunyi([659,784,1046]);
-  if(o.id){ G.temu[o.id]=1; const w=WARGA[o.id], s=G.hati[o.id]; if(o.isi.includes(w.suka)||o.cepat) hati(o.id,.34); if(!diam) kata(w.kata[Math.min(w.kata.length-1,Math.floor(s))],w.n) }
+  if(o.id){ G.temu[o.id]=1; const w=WARGA[o.id], s=G.hati[o.id]; if(o.isi.includes(w.suka)||o.cepat) hati(o.id,.22); if(!diam) kata(w.kata[Math.min(w.kata.length-1,Math.floor(s))],w.n) }
   lepas(o); simpan();
 }
 
 // ---------- Cerita & tamu ----------
 function tamu(id,f){ const o=jalanOrang(siapa(id).rupa,-17,3.9,[[1.9,3.9],[1.9,2.6]],2.6); o.tamu=1; o.sampai=()=>{ o.hadap=PI; o.siap=f } }
-function urusCerita(){
+let celT=30;
+function urusCerita(dt){
   for(const o of orangs) if(o.siap&&!panel){ const f=o.siap; o.siap=null; pulang(o); f(); return }
   if(panel||orangs.some(o=>o.tamu)) return;
-  if(G.piutang&&G.hari>=G.piutang.hari&&G.menit>385){ const n=G.piutang.n; G.piutang=null; tamu('enok',()=>{ uang(n); hati('enok',1); bicara('enok',`Neng, ini uang yang kemarin, ${rp(n)}. Terima kasih sudah percaya sama Nenek.`,[['Sama-sama, Nek']]) }); return }
-  if(G.borongan&&G.hari>=G.borongan&&G.menit>=480){ G.borongan=0; tamu('hasan',()=>{ if((G.pots.bubur||0)>=10){ const n=harga('bubur')*10+20000; G.pots.bubur-=10; segar(); uang(n,'omzet'); reput(.2); hati('hasan',1); bicara('hasan',`Pas, 10 porsi! Ini ${rp(n)}. Bayi-bayi di posyandu pasti senang.`,[['Terima kasih, Pak RT']]) } else { reput(-.25); hati('hasan',-1); bicara('hasan','Wah, buburnya belum siap 10 porsi ya? Saya terpaksa cari di tempat lain.',[['Maaf, Pak RT']]) } }); return }
-  const c=CERITA.find(c=>c.id===G.acara); if(c&&G.menit>=c.jam){ G.acara=null; G.cerita.push(c.id); if(c.siapa==='naya') mainkan(c); else tamu(c.siapa,()=>mainkan(c)) }
+  if(G.borongan&&G.hari>=G.borongan.hari&&G.hari!==11&&G.menit>=480){ tamu('wirya',()=>{ const pas=ambilTitipan(); segar(); if(pas) hati('wirya',1); bicara('wirya',pas?'Pas jumlahnya. Terima kasih, Bunda Sari.':'Belum siap semua, ya? Saya bawa yang ada saja.',[[pas?'Sama-sama, Pak':'Maaf, Pak RT']]) }); return }
+  const a=acaraPagi(); if(a&&G.menit>=a[1]){ if(slot.some(Boolean)) return; G.acara=null; return adegan(a[0],()=>{ G.lihat=G.lihat.filter(x=>x[0]!=='r'); hud() }) }
+  if((celT-=dt)<0&&!fokus){ celT=rnd(22,45); if(G.hari<=AKHIR_NASKAH&&G.hari!==15) kata(pick(CELETUK[nomorBab(G.hari)]),'Naya') }
 }
 function pasangSaingan(){ if(!saingan){ saingan=bangunSaingan(); layar.add(saingan) } }
 
@@ -117,7 +115,7 @@ let tempat='dapur';
 const pindah=(t,langsung)=>{ tempat=t; if(langsung){ const [x,z]=TEMPAT[t]; Object.assign(PLAYER,{x,z,...arah(t,x,z)}) } };
 const arah=(t,x,z)=>{ const [,,a,y,b]=TEMPAT[t]; return {yaw:Math.atan2(x-a,z-b),pitch:Math.atan2(y-1.5,Math.hypot(a-x,b-z))} };
 const nanti=(t,f)=>jeda.push({t,f});
-function gelap(f){ $('gelap').classList.add('on'); setTimeout(()=>{ f(); setTimeout(()=>$('gelap').classList.remove('on'),180) },520) }
+let gelapT; function gelap(f,judul=''){ const g=$('gelap'); clearTimeout(gelapT); g.innerHTML=judul; g.classList.add('on'); setTimeout(()=>{ gelapT=setTimeout(()=>g.classList.remove('on'),judul?1700:180); f() },520) }
 
 function aksi(a){ const [w,h,d]=a.b||[.5,.5,.5]; a.hit=new T3.Mesh(G3.box); a.hit.scale.set(w,h,d); a.hit.userData.a=a; const p=a.p; a.hit.position.set(p.x,(a.y||0),p.z); a.hit.updateMatrixWorld(); acts.push(a); return a }
 const V=(x,z)=>new T3.Vector3(x,0,z), xKompor=i=>(nKompor()>2?-4.35:-3.9)+i*.9;
@@ -140,19 +138,20 @@ function angkat(i){ const c=G.masak[i]; G.pots[c.k]=(G.pots[c.k]||0)+c.n; G.masa
 function terima(){ if(jeda.length) return; pindah('gerbang'); hud(); nanti(1.5,()=>{ const n=G.boxes.length; for(const b of G.boxes) G.gudang[b.k]=(G.gudang[b.k]||0)+b.n; G.boxes=[]; segar(); simpan(); bunyi([330,440]); kata(`${n} box masuk ke dapur.`); nanti(.5,()=>{ pindah('dapur'); hud() }) }) }
 function tidur(){
   if(jeda.length) return; if(!siapJual()) return kata('Belum ada yang dimasak untuk besok pagi.');
-  const f=()=>gelap(()=>{ // slow cooker terus menyala semalaman
+  const f=()=>G.hari===18&&!sudahLihat('m17')?adegan('m17',lelap):lelap(), lelap=()=>gelap(()=>{ // slow cooker terus menyala semalaman
     G.masak.forEach((c,i)=>{ if(c){ G.pots[c.k]=(G.pots[c.k]||0)+c.n; G.masak[i]=null } }); for(const b of [...G.boxes,...G.kirim]) G.gudang[b.k]=(G.gudang[b.k]||0)+b.n; G.boxes=[]; G.kirim=[]; if(kurir){ buang(kurir.m); kurir=null }
-    G.fase='pagi'; G.menit=BUKA-10; pindah('booth',1); segar(); simpan(); bunyi([523,587,784]); kata(sapaPagi()) });
+    G.fase='pagi'; G.menit=BUKA-10; pindah('booth',1); segar(); simpan(); bunyi([523,587,784]); setTimeout(pagiCerita,G.hari===17||G.hari===18?0:200) });
   if(G.fase==='malam'&&siapJual()<perkiraan()*.6&&pilihMasak()) return bicara('naya',`Bunda, baru ada ${siapJual()} porsi. Besok kira-kira butuh ${perkiraan()}. Tetap mau tidur?`,[['Masak lagi dulu'],['Ya, tidur saja',f]]); f();
 }
-const sapaPagi=()=>`Selamat pagi! ${G.hujan?'Hari ini hujan, pembeli lebih sedikit.':'Cuaca cerah.'}${berlaku('viral')?' Video Mbak Wulan tayang, bakal ramai!':''}${titipan()?' 10 porsi bubur sudah disisihkan untuk Pak RT.':''}`;
+const sapaPagi=()=>`Selamat pagi! ${G.hujan?'Hari ini hujan, pembeli lebih sedikit.':'Cuaca cerah.'}${berlaku('viral')?' Video Mbak Wulan sudah tayang.':''}${titipan()?` ${titipan()} porsi bubur disisihkan untuk Pak RT.`:''}`;
 
 // ---------- Pagi: jualan pukul 06.00 sampai 09.00 ----------
-function bukaBooth(){ G.fase='jual'; G.buka=true; G.menit=BUKA; datangT=1.5; tulisPapan(); simpan(); bunyi([523,659,784]); kata('Pukul 06.00, booth dibuka. Selamat jualan!'); hud() }
-function tutupAwal(){ bicara('naya','Belum jam 9, Bunda. Mau tutup booth sekarang?',[['Lanjut jualan'],['Ya, tutup sekarang',()=>{ kembalikan(); for(const o of slot) if(o){ slot[o.slot]=null; delete o.sabar; pulang(o) } G.acara=null; G.menit=TUTUP; hud() }]]) }
+function bukaBooth(){ G.fase='jual'; G.buka=true; G.menit=BUKA; datangT=1.5; for(const [id] of PAGI[G.hari]||[]) for(const o of pemeran(id)) if(WARGA[o]) G.temu[o]=1; tulisPapan(); simpan(); bunyi([523,659,784]); kata('Pukul 06.00, booth dibuka. Selamat jualan!'); hud() }
+function tutupAwal(){ bicara('naya','Belum jam 9, Bunda. Mau tutup booth sekarang?',[['Lanjut jualan'],['Ya, tutup sekarang',()=>{ kembalikan(); for(const o of slot) if(o){ slot[o.slot]=null; delete o.sabar; pulang(o) } G.menit=TUTUP; hud() }]]) }
 function cekSelesai(){
-  if(G.fase!=='jual'||panel||slot.some(Boolean)||orangs.some(o=>o.tamu)) return; const habis=!adaSisa();
-  if(G.menit<TUTUP){ if(!habis) return; if(titipan()){ G.menit=Math.max(G.menit,480); return } const c=CERITA.find(c=>c.id===G.acara); if(c){ G.menit=Math.max(G.menit,c.jam); return } }
+  if(G.fase!=='jual'||panel||slot.some(Boolean)||orangs.some(o=>o.tamu)) return; const habis=!adaSisa(), ac=acaraPagi(); if(ac&&G.menit>=ac[1]) return; // adegan dulu, baru tutup
+ 
+  if(G.menit<TUTUP){ if(!habis) return; if(titipan()){ G.menit=Math.max(G.menit,480); return } const c=acaraPagi(); if(c){ G.menit=Math.max(G.menit,c[1]); return } }
   G.buka=false; G.fase='selesai'; tulisPapan(); hud(); bunyi([523,392]); if(habis) reput(.06); kata(habis?'Semua porsi habis terjual! Booth ditutup.':'Pukul 09.00, booth ditutup.'); nanti(2.2,akhirHari);
 }
 
@@ -168,6 +167,7 @@ function tulisPapan(){ if(papanBuka) buang(papanBuka); papanBuka=new T3.Mesh(new
 
 // ---------- Arahan: selalu satu langkah berikutnya. [teks, tombol, fungsi] ----------
 function arahan(){
+  if(G.fase==='siang') return ['Siang hari'];
   if(jeda.length||G.fase==='selesai') return [G.fase==='selesai'?'Jualan hari ini selesai':'Memindahkan box ke dapur'];
   if(G.fase==='pagi') return ['Panci sudah di booth. Siap berjualan?','Buka booth',bukaBooth];
   if(G.fase==='jual') return [G.menit>=TUTUP-4?'Layani pembeli terakhir':'Tunggu pembeli datang'];
@@ -188,8 +188,8 @@ const hp=(t=tabHp)=>{ tabHp=t; const J={belanja:'Belanja bahan',warga:'Warga',bo
 const HP={
   belanja(){ const m=G.fase==='malam', n=total(keranjang), s=menus().reduce((a,k)=>a+(keranjang[k]||0)*MENU[k].m*PAK,0), t=s?s+ONGKIR:0, titip=G.uang<MENU.bubur.m*PAK+ONGKIR&&!siapJual()&&!total(G.gudang)&&!G.boxes.length&&!G.kirim.length;
     if(!m) return '<p>Pusat menerima pesanan box pada malam hari, setelah jualan selesai.</p>';
-    return `<p>Satu box isi ${PAK} porsi. Besok kira-kira laku ${perkiraan()} porsi, yang sudah siap ${siapJual()+total(G.gudang)}.</p>${menus().map(k=>`<div class="brs">${boxIk(k)}<div><b>${MENU[k].n}</b>${rp(MENU[k].m*PAK)} per box<br>Punya ${(G.gudang[k]||0)/PAK} box</div><div class="stp"><button data-kr="${k}" data-d="-1" aria-label="Kurangi ${MENU[k].n}">−</button><span>${keranjang[k]||0}</span><button data-kr="${k}" data-d="1" aria-label="Tambah ${MENU[k].n}">+</button></div></div>`).join('')}${G.kirim.length?`<p>${G.kirim.length} box sedang di jalan.</p>`:''}<button class="big" data-pesan="1" ${!t||t>G.uang?'disabled':''}>${!t?'Pilih box dulu':t>G.uang?`Uang tidak cukup, butuh ${rp(t)}`:`Pesan ${n} box, ${rp(t)}`}</button>${t?`<p>Termasuk ongkos kirim ${rp(ONGKIR)}.</p>`:''}${titip?`<button class="alt" data-titip="1">Minta 1 box bubur dulu, bayar nanti</button>`:''}` },
-  warga:()=>Object.entries(WARGA).map(([k,w])=>`<div class="brs" style="grid-template-columns:64px 1fr"><span style="background:#cdeee7;border-radius:16px;overflow:hidden">${potret(w.rupa)}</span><div><b>${w.n}</b>${w.k}. Suka ${MENU[w.suka].n.toLowerCase()}.<div class="hati" role="img" aria-label="${Math.floor(G.hati[k])} dari 5 hati">${[1,2,3,4,5].map(i=>`<svg viewBox="0 0 20 18" class="${G.hati[k]>=i?'y':''}"><path d="M10 18Q-3 9 1 3q4-5 9 1 5-6 9-1 4 6-9 15z"/></svg>`).join('')}</div></div></div>`).join('')+'<p>Hati bertambah saat warga dilayani cepat atau dapat makanan kesukaannya.</p>',
+    return `${G.kabar?`<p class="cat"><b>Kabar malam:</b> ${G.kabar}</p>`:''}<p>Satu box isi ${PAK} porsi. Besok kira-kira laku ${perkiraan()} porsi, yang sudah siap ${siapJual()+total(G.gudang)}.</p>${menus().map(k=>`<div class="brs">${boxIk(k)}<div><b>${MENU[k].n}</b>${rp(MENU[k].m*PAK)} per box<br>Punya ${(G.gudang[k]||0)/PAK} box</div><div class="stp"><button data-kr="${k}" data-d="-1" aria-label="Kurangi ${MENU[k].n}">−</button><span>${keranjang[k]||0}</span><button data-kr="${k}" data-d="1" aria-label="Tambah ${MENU[k].n}">+</button></div></div>`).join('')}${G.kirim.length?`<p>${G.kirim.length} box sedang di jalan.</p>`:''}<button class="big" data-pesan="1" ${!t||t>G.uang?'disabled':''}>${!t?'Pilih box dulu':t>G.uang?`Uang tidak cukup, butuh ${rp(t)}`:`Pesan ${n} box, ${rp(t)}`}</button>${t?`<p>Termasuk ongkos kirim ${rp(ONGKIR)}.</p>`:''}${titip?`<button class="alt" data-titip="1">Minta 1 box bubur dulu, bayar nanti</button>`:''}` },
+  warga:()=>Object.entries(WARGA).filter(([k,w])=>G.hati[k]>0||(!w.butuh&&G.hari>=w.mulai)).map(([k,w])=>`<div class="brs wrg">${fotoTag(k)}<div><b>${w.n}</b>${w.k}. Suka ${MENU[w.suka].n.toLowerCase()}.${barisHati(G.hati[k])}${(G.catatan[k]||[]).map(c=>`<em>${c}</em>`).join('')}</div></div>`).join('')+`<p>Hati bertambah lewat kunjungan siang, pilihan dalam cerita, dan pelayanan yang cepat.${G.bab?' Mulai 2 hati, pesanan kesukaannya langsung terisi.':''}${G.bab>1?' Mulai 3 hati, ia menitip pesanan sejak malam.':''}</p>`,
   booth(){ const n=LEVEL[G.level]; const b=G.brosur===G.hari; return `<h3>Level ${G.level}: ${LEVEL[G.level-1].n}</h3><p>${LEVEL[G.level-1].isi}.</p>${n?`<div style="background:#fff0bd;border-radius:18px 18px 18px 5px;padding:14px;display:grid;gap:10px"><h3>Berikutnya: ${n.n}</h3><p>${n.isi}.</p><div class="bar"><i style="width:${Math.min(100,G.orang/n.orang*100)}%"></i></div><p>${Math.min(G.orang,n.orang)} dari ${n.orang} pembeli dilayani</p><button class="big" data-naik="1" ${G.orang<n.orang||G.uang<n.biaya?'disabled':''}>Naik level, ${rp(n.biaya)}</button></div>`:'<p>Level tertinggi di versi awal ini.</p>'}${G.fase==='jual'?'':`<button class="alt" data-br="1" ${b||G.uang<5000?'disabled':''}>${b?'Brosur sudah terpasang untuk besok':'Tempel brosur untuk besok, Rp 5.000'}</button>`}<h3>Harga jual</h3>${menus().map(k=>`<div class="brs">${cup(k)}<div><b>${MENU[k].n}</b>Modal ${rp(MENU[k].m)}</div><div class="stp"><button data-hg="${k}" data-d="-500" aria-label="Turunkan harga ${MENU[k].n}">−</button><span>${G.harga[k].toLocaleString('id-ID')}</span><button data-hg="${k}" data-d="500" aria-label="Naikkan harga ${MENU[k].n}">+</button></div></div>`).join('')}<p>Harga lebih tinggi menambah laba, tapi pembeli berkurang.</p>` },
   uang(){ const s=G.stat, mx=Math.max(1,...G.hist.map(h=>Math.abs(h[1]))); return `<h3>Tabungan sekolah Naya</h3><div class="bar"><i style="width:${Math.min(100,G.tabung/TABUNGAN*100)}%"></i></div><p>${rp(G.tabung)} dari ${rp(TABUNGAN)}</p><div class="row">${[25000,100000].map(n=>`<button class="alt" data-tb="${n}" ${G.uang<n||G.tabung>=TABUNGAN?'disabled':''}>Tabung ${rp(n)}</button>`).join('')}</div><h3>Hari ini</h3><dl><div><dt>Penjualan</dt><dd>${rp(s.omzet)}</dd></div><div><dt>Belanja bahan</dt><dd>${rp(-s.belanja)}</dd></div><div><dt>Lain-lain</dt><dd>${rp(s.lain)}</dd></div>${G.utang?`<div><dt>Belum dibayar ke pusat</dt><dd>${rp(G.utang)}</dd></div>`:''}</dl>${G.hist.length?`<h3>Hasil tiap hari, ribu rupiah</h3>${grafik(mx)}`:''}` },
 };
@@ -211,14 +211,17 @@ function akhirHari(){
   const s=G.stat, sisa=total(G.pots); if(G.utang&&G.uang>=G.utang){ uang(-G.utang,'belanja'); G.utang=0 }
   const ganti=Math.round(Object.entries(G.pots).reduce((a,[k,n])=>a+MENU[k].m*n,0)/2); if(ganti) uang(ganti,'ganti');
   const h=s.omzet-s.belanja+s.lain+ganti; G.hist=[...G.hist,[G.hari,h]].slice(-7); const mx=Math.max(1,...G.hist.map(x=>Math.abs(x[1]))), stok=total(G.gudang);
-  const cat=s.pergi>3?'Banyak pembeli pergi karena menunggu lama. Tekan panci yang berbingkai hijau, lalu Berikan.':sisa>10?`${sisa} porsi tidak terjual. Bubur harus segar setiap hari, jadi pusat hanya mengganti separuh modalnya. Ikuti perkiraan porsi waktu memasak ya.`:h<0?'Uang keluar lebih besar karena belanja box. Box di dapur masih bisa dipakai nanti malam.':sisa?'Hari yang baik. Naya bangga sama Bunda.':'Ludes! Naya bangga sama Bunda.';
-  const t=buka(`<div class="dua lapor"><section><h2>Hasil jualan hari ke-${G.hari}</h2><p class="sum ${h<0?'min':''}">${rp(h)}</p><dl><div><dt>Penjualan</dt><dd>${rp(s.omzet)}</dd></div><div><dt>Belanja bahan</dt><dd>${rp(-s.belanja)}</dd></div>${ganti?`<div><dt>Ganti sisa matang</dt><dd>${rp(ganti)}</dd></div>`:''}${s.lain?`<div><dt>Lain-lain</dt><dd>${rp(s.lain)}</dd></div>`:''}<div><dt>Pembeli dilayani</dt><dd>${s.orang}</dd></div><div><dt>Pembeli pergi</dt><dd>${s.pergi}</dd></div><div><dt>Sisa box di dapur</dt><dd>${stok/PAK} box</dd></div></dl></section><section><p class="cat">${cat}</p><h3>Hasil tiap hari, ribu rupiah</h3>${grafik(mx)}<button class="big" id="besok">Lanjut ke malam</button></section></div>`,'panel lebar');
+  const cat=s.bagi?`${s.bagi} porsi dibagikan ke tetangga pagi ini. Pusat mengganti separuh modalnya.`:G.hari===17||G.hari===18?'Pagi ini booth dijaga warga. Bunda menemani Naya di rumah.':s.pergi>3?'Banyak pembeli pergi karena menunggu lama. Tekan panci yang berbingkai hijau, lalu Berikan.':sisa>10?`${sisa} porsi tidak terjual. Bubur harus segar setiap hari, jadi pusat hanya mengganti separuh modalnya. Ikuti perkiraan porsi waktu memasak ya.`:h<0?'Uang keluar lebih besar karena belanja box. Box di dapur masih bisa dipakai nanti malam.':sisa?'Hari yang baik. Naya bangga sama Bunda.':'Ludes! Naya bangga sama Bunda.';
+  const t=buka(`<div class="dua lapor"><section><h2>Hasil jualan hari ke-${G.hari}</h2><p class="sum ${h<0?'min':''}">${rp(h)}</p><dl><div><dt>Penjualan</dt><dd>${rp(s.omzet)}</dd></div><div><dt>Belanja bahan</dt><dd>${rp(-s.belanja)}</dd></div>${ganti?`<div><dt>Ganti sisa matang</dt><dd>${rp(ganti)}</dd></div>`:''}${s.lain?`<div><dt>Lain-lain</dt><dd>${rp(s.lain)}</dd></div>`:''}<div><dt>Pembeli dilayani</dt><dd>${s.orang}</dd></div><div><dt>Pembeli pergi</dt><dd>${s.pergi}</dd></div><div><dt>Sisa box di dapur</dt><dd>${stok/PAK} box</dd></div></dl></section><section><p class="cat">${cat}</p><h3>Hasil tiap hari, ribu rupiah</h3>${grafik(mx)}<button class="big" id="besok">Lanjut</button></section></div>`,'panel lebar');
   $('besok').onclick=()=>gelap(()=>{ tutup(); hariBaru() });
   // simpan sudah dalam keadaan malam berikutnya, supaya aman kalau halaman ditutup di sini
-  G.hari++; G.fase='malam'; G.menit=MALAM; G.pots={}; G.tray=[]; G.buka=false; G.stat=st0(); G.temu={}; G.hujan=G.hari>2&&Math.random()<.22; G.masak=[null,null,null];
-  const c=CERITA.find(c=>c.hari===G.hari&&!G.cerita.includes(c.id)), r=CERITA.filter(c=>!c.hari&&c.id!==G.cerita[G.cerita.length-1]); G.acara=c?c.id:G.hari>8&&Math.random()<.6?pick(r).id:null; simpan(); bunyi(h>=0?[523,659,784]:[330,262]);
+  G.hari++; G.fase='siang'; G.menit=600; G.pots={}; G.tray=[]; G.buka=false; G.stat=st0(); G.temu={}; G.masak=[null,null,null];
+  const bebas=G.hari>AKHIR_NASKAH+1; G.hujan=G.hari>AKHIR_NASKAH?Math.random()<.22:G.hari===3; G.acara=bebas&&Math.random()<.6?pick([['r1',390],['r2',440],['r3',420]]):null; G.kabar=G.hari>AKHIR_NASKAH?(G.hujan?'Besok hujan. Pembeli biasanya berkurang.':'Besok cerah.'):''; simpan(); bunyi(h>=0?[523,659,784]:[330,262]);
 }
-function hariBaru(){ bersihOrang(); jeda=[]; fokus=null; keranjang={}; if(G.fase==='selesai') G.fase='jual'; const m=G.fase==='malam'; pindah(m?'dapur':'booth',1); tulisPapan(); segar(); if(!m) kata(G.fase==='pagi'?sapaPagi():'Booth masih buka. Lanjut melayani.'); else kata(pick(NAYA),'Naya'); simpan() }
+function hariBaru(){
+  bersihOrang(); jeda=[]; fokus=null; keranjang={}; if(G.fase==='selesai') G.fase='jual'; const m=G.fase==='malam'||G.fase==='siang'; pindah(m?'dapur':'booth',1); if(G.hari>=7) pasangSaingan(); tulisPapan(); segar(); simpan();
+  if(G.fase==='siang') siang(); else if(m) malamCerita(); else if(G.fase==='pagi') pagiCerita(); else kata('Booth masih buka. Lanjut melayani.');
+}
 function bersihOrang(){ [...orangs].forEach(hilang); slot=[null,null,null]; if(kurir){ buang(kurir.m); kurir=null } }
 
 // ---------- Layar ----------
@@ -230,7 +233,7 @@ function hud(){
   set('hJam',jam(G.menit)); set('hHari',malam?`Persiapan hari ${G.hari}`:`Hari ${G.hari}, ${G.hujan?'hujan':'cerah'}`); $('hUang').firstChild.textContent=rp(G.uang);
   set('hRep',BINTANG.replace('"C"','"#d5dfdc"')+`<i style="width:${G.rep/5*100}%">${BINTANG.replace('"C"','"#f09a00"')}</i>`); $('hRep').setAttribute('aria-label',koma(G.rep)+' dari 5 bintang');
   set('hLv',L?`Level ${G.level}, ${Math.min(G.orang,L.orang)}/${L.orang} pembeli`:`Level ${G.level}, tabungan`); $('hLvB').style.width=Math.min(100,L?G.orang/L.orang*100:G.tabung/TABUNGAN*100)+'%';
-  const ms=menus(), a=antre(), t=Math.ceil(ms.length/2); if(!a.includes(fokus)){ kembalikan(); fokus=a.sort((x,y)=>x.sabar-y.sabar)[0]||null }
+  const ms=menus(), a=antre(), t=Math.ceil(ms.length/2); if(!a.includes(fokus)){ kembalikan(); fokus=a.sort((x,y)=>x.sabar-y.sabar)[0]||null; ingatkan() }
   const kurang=k=>fokus&&hitung(fokus.isi,k)>hitung(G.tray,k), saranMasak=malam&&!G.boxes.length&&!jeda.length&&siapJual()<perkiraan()&&G.masak.slice(0,nKompor()).some(c=>!c)?pilihMasak():null;
   const kartu=k=>{ const n=malam?(G.gudang[k]||0)/PAK:G.pots[k]||0, m=(G.pots[k]||0)+dimasak(k); return `<button class="pot ${n?'':'no'} ${malam?k===saranMasak?'butuh':'':kurang(k)?'butuh':''}" data-k="${k}">${malam?boxIk(k):panciIk(k)}<span>${MENU[k].n}<small>${malam?`${m} porsi siap`:harga(k).toLocaleString('id-ID')}</small></span><em>${n}${malam?' box':''}</em></button>` };
   set('rakL',ms.slice(0,t).map(kartu).join('')); set('rakR',ms.slice(t).map(kartu).join(''));
@@ -257,13 +260,13 @@ const amankan=()=>{ if(G&&mode==='main') simpan() }; addEventListener('pagehide'
 let hilangGL; $('cv').addEventListener('webglcontextlost',e=>{ e.preventDefault(); const cek=()=>{ if(document.hidden) hilangGL=setTimeout(cek,1000); else { amankan(); location.reload() } }; hilangGL=setTimeout(cek,2500) }); $('cv').addEventListener('webglcontextrestored',()=>{ clearTimeout(hilangGL); ukuran() });
 $('aksi').onclick=()=>{ if(!panel) arahan()[2]?.() };
 $('menu').onclick=()=>{ if(panel) return; const t=buka(`<h2>Istirahat dulu</h2><p>Waktu berhenti. Permainan tersimpan otomatis di browser ini.</p><p>Ikuti tombol oranye di tengah bawah. Malam untuk memesan box dan memasak, pukul 06.00 sampai 09.00 untuk jualan. Saat melayani, tekan panci berbingkai hijau untuk mengisi cup, lalu Berikan.</p><button class="big" id="mL">Lanjut</button><button class="alt" id="mS">${G.mute?'Nyalakan':'Matikan'} suara</button><button class="alt" id="mR">Main dari awal</button>`); $('mL').onclick=tutup; $('mS').onclick=()=>{ G.mute=!G.mute; simpan(); tutup() }; $('mR').onclick=ulang };
-function ulang(){ buka('<h2>Main dari awal?</h2><p>Uang, level, tabungan, dan persahabatan dengan warga yang tersimpan akan dihapus.</p><button class="big" id="uB">Batal</button><button class="alt" id="uY">Hapus dan mulai baru</button>'); $('uB').onclick=tutup; $('uY').onclick=()=>{ tutup(); G=baru(); if(saingan){ buang(saingan); saingan=null } bangunBooth(1); masuk() } }
+function ulang(){ buka('<h2>Main dari awal?</h2><p>Uang, level, tabungan, cerita, dan persahabatan dengan warga yang tersimpan akan dihapus.</p><button class="big" id="uB">Batal</button><button class="alt" id="uY">Hapus dan mulai baru</button>'); $('uB').onclick=tutup; $('uY').onclick=()=>{ tutup(); G=baru(); if(saingan){ buang(saingan); saingan=null } bangunBooth(1); masuk() } }
 
 // ---------- Kendali ----------
 const cv=$('cv'), sinar=new T3.Raycaster();
 cv.addEventListener('click',e=>{ if(mode!=='main'||panel||jeda.length) return; const [x,y]=titikLayar(e); sinar.setFromCamera({x:x/LAYAR.w*2-1,y:1-y/LAYAR.h*2},kam); let h=sinar.intersectObjects(acts.map(a=>a.hit)).map(i=>i.object.userData.a)[0];
   if(!h) h=acts.find(a=>{ if(!a.o?.l) return false; const v=a.o.m.position.clone(); v.y=1.98; v.project(kam); return v.z<1&&Math.abs((v.x+1)/2*LAYAR.w-x)<70&&Math.abs((1-v.y)/2*LAYAR.h-y)<42 }); h?.go() });
-addEventListener('keydown',e=>{ if(mode!=='main'||e.ctrlKey||e.metaKey||e.altKey||e.repeat) return; const k=e.key.toLowerCase(); if(panel){ if(k==='escape'&&$('hp')) tutup(); return } if(k==='e') fokus?$('nBeri').click():$('aksi').click(); else if(k==='h') hp(); else if(k==='f') $('penuh').click(); else if(k==='escape') $('menu').click(); else if(/^[1-6]$/.test(k)){ const m=menus()[k-1]; if(m) document.querySelector(`.rak [data-k="${m}"]`).click() } });
+addEventListener('keydown',e=>{ if(mode!=='main'||e.ctrlKey||e.metaKey||e.altKey||e.repeat) return; const k=e.key.toLowerCase(); if(AD){ if(AD.t&&!AD.usai&&!AD.pilih&&(k==='e'||k==='enter')&&e.target.tagName!=='BUTTON'){ e.preventDefault(); lanjutAdegan() } return } if(panel){ if(k==='escape'&&$('hp')) tutup(); return } if(k==='e') fokus?$('nBeri').click():$('aksi').click(); else if(k==='h') hp(); else if(k==='f') $('penuh').click(); else if(k==='escape') $('menu').click(); else if(/^[1-6]$/.test(k)){ const m=menus()[k-1]; if(m) document.querySelector(`.rak [data-k="${m}"]`).click() } });
 function gerakKamera(dt){ const P=PLAYER, [x,z]=TEMPAT[tempat], g=arah(tempat,x,z), f=1-Math.exp(-dt*4.2), dx=x-P.x, dz=z-P.z; P.x+=dx*f; P.z+=dz*f; P.yaw+=sudut(g.yaw-P.yaw)*f; P.pitch+=(g.pitch-P.pitch)*f; if(Math.hypot(dx,dz)>.25) P.goyang=(P.goyang||0)+dt }
 
 // ---------- Waktu ----------
@@ -273,7 +276,7 @@ function maju(dt){ // logika permainan, dipanggil hanya saat tidak ada panel
   for(const c of G.masak) if(c&&c.t<MATANG&&(c.t+=dm)>=MATANG){ bunyi([784,988]); kata(`${MENU[c.k].n} sudah matang.`); hud() }
   if(G.fase==='malam'&&G.kirim.length&&!kurir){ G.kirim.forEach(b=>b.t-=dm); if(G.kirim[0].t<=0){ const m=motor3('#2f9e37',1); m.position.set(-42,0,5.9); m.rotation.y=PI/2; layar.add(m); kurir={m,s:0} } }
   if(kurir){ const p=kurir.m.position; if(kurir.s===0){ p.x+=Math.min(12*dt,4-p.x); if(p.x>=3.99){ kurir.s=2; G.boxes.push(...G.kirim.splice(0).map(b=>({k:b.k,n:b.n}))); segar(); simpan(); kata('Paket box dari Nayz Spot, Bun!','Kurir'); bunyi([660,520,660]) } } else if(kurir.s>0){ kurir.s-=dt; if(kurir.s<=0) kurir.s=-1 } else { p.x+=12*dt; if(p.x>50){ buang(kurir.m); kurir=null } } }
-  if(jual){ urusPelanggan(dt); urusCerita(); cekSelesai() }
+  if(jual){ urusPelanggan(dt); urusCerita(dt); cekSelesai() }
   if((simpanT+=dt)>5){ simpanT=0; simpan() }
 }
 let akhir=0;
@@ -281,19 +284,21 @@ function putaran(t){ requestAnimationFrame(putaran); const dt=Math.min(.05,(t-ak
   if(mode==='main'&&!panel){ gerakKamera(dt); maju(dt) } if(!panel) gerakOrang(dt); hias(dt); if(renderer) renderer.render(layar,kam) }
 function hias(dt){
   const P=PLAYER; if(mode==='judul'){ const w=LAYAR.w>560; kam.position.set((w?3.1:1.9)+Math.sin(T*.18)*.5,w?1.9:2,w?6.6:7.4); kam.lookAt(w?-1.75:0,w?1.25:.35,0) }
-  else { kam.position.set(P.x,1.5+Math.sin((P.goyang||0)*11)*.018,P.z); kam.rotation.set(P.pitch,P.yaw,0); }
+  else if(AD&&AD.t) gerakAdegan(dt); else { kam.position.set(P.x,1.5+Math.sin((P.goyang||0)*11)*.018,P.z); kam.rotation.set(P.pitch,P.yaw,0); }
   bunda.visible=mode==='judul'; langkah(bunda,T,false); langkah(naya,T,false); naya.rotation.y=Math.sin(T*.5)*.3;
   for(const o of kompor){ const c=G.masak[o.i]; if(!c||!o.l) continue; const v=Math.min(100,Math.floor(c.t/MATANG*20)*5); if(v!==o.v){ o.v=v; o.l.gambar((x,w,h)=>{ x.fillStyle='#fff'; bulat(x,2,2,w-4,h-4,22); x.fillStyle=v>=100?'#1c6b23':'#12332f'; x.font='600 27px Fredoka, sans-serif'; x.textAlign='center'; x.fillText(v>=100?'Matang':`Dimasak ${v}%`,w/2,41) }) } }
   for(const a of ayams){ const p=a.m.position; a.t-=dt; if(a.t<0){ a.t=rnd(1,5); a.g=Math.random()<.6?[rnd(-6.5,6.5),rnd(-1.8,.6)]:null } if(a.g){ const dx=a.g[0]-p.x,dz=a.g[1]-p.z,l=Math.hypot(dx,dz); if(l<.1) a.g=null; else { p.x+=dx/l*dt*.6; p.z+=dz/l*dt*.6; belok(a.m,Math.atan2(dx,dz),dt); p.y=Math.abs(Math.sin(T*12))*.03 } } else a.m.rotation.x=Math.max(0,Math.sin(T*5+a.f))*.35 }
   motorLewat.position.x+=motorLewat.v*dt; if(Math.abs(motorLewat.position.x)>75){ motorLewat.v*=-1; motorLewat.position.z=motorLewat.v>0?6.6:8.6; motorLewat.rotation.y=motorLewat.v>0?PI/2:-PI/2 }
-  aturCahaya(mode==='judul'?450:G.menit,mode!=='judul'&&G.hujan); if(hujanObj.visible) hujanObj.position.set(kam.position.x,-(T*9%3),kam.position.z);
+  const S=AD&&AD.t?AD:null, hj=mode!=='judul'&&G.hujan&&(G.fase==='jual'||G.fase==='pagi'); aturCahaya(mode==='judul'?450:S?S.menit:G.menit,hj&&!(S&&S.dalam));
+  if(S){ const g=S.menit<350||S.menit>1040; if(S.P.lampu) lampu.intensity=g?.95:S.dalam?.42:0; if(S.dalam){ hemi.intensity=g?.56:.82; hemi.color.set(g?0xffe2bd:0xfff6e8); if(!g) matahari.intensity=.55 } }
+  if(hujanObj.visible) hujanObj.position.set(kam.position.x,-(T*9%3),kam.position.z);
 }
-function masuk(){ mode='main'; $('judul').hidden=true; $('hud').hidden=false; if(G.cerita.includes('saingan')) pasangSaingan(); hariBaru(); if(G.hari===1&&G.fase==='malam'&&G.uang===150000) bicara('naya','Bunda, besok jam 6 pagi kita mulai jualan ya? Malam ini kita pesan box bahannya, lalu dimasak. Ikuti saja tombol oranye.',[['Pesan box',belanja]]) }
+function masuk(){ mode='main'; $('judul').hidden=true; $('hud').hidden=false; if(G.fase==='malam'&&!sudahLihat('m0')) $('hud').hidden=true; hariBaru() }
 async function start(d){
   const s=d&&d.v===1?rapikan(d):muatSimpan(); G=s||baru(); ukuran();
   try{ await bangunDunia($('cv')) }catch(e){ console.error(e); $('go').textContent='Tidak bisa dimuat'; $('catat').textContent='Browser ini tidak bisa menampilkan gambar 3D. Coba perbarui Chrome atau Safari, lalu buka lagi.'; return }
   bangunBooth(G.level);
-  naya=orang3(RUPA_LAIN.naya.rupa,.72); naya.position.set(1.75,.02,-2.55); layar.add(naya); bunda=orang3({t:'jilbab',k:'#edbd92',j:'#a8745a',b:'#2f9e37',r:'#2f9e37',celemek:1}); bunda.position.set(0,.05,.45); layar.add(bunda);
+  naya=orang3(TOKOH.naya.rupa,TOKOH.naya.skala); naya.position.set(1.75,.02,-2.55); layar.add(naya); bunda=orang3(TOKOH.sari.rupa); bunda.position.set(0,.05,.45); layar.add(bunda);
   for(const c of ['#f4efe2','#a9582c','#e9c27a']){ const m=ayam3(c); m.position.set(rnd(-5,5),0,rnd(-1.5,.4)); layar.add(m); ayams.push({m,t:rnd(0,3),f:rnd(0,6)}) }
   motorLewat=motor3('#e2453a'); motorLewat.position.set(-60,0,6.6); motorLewat.rotation.y=PI/2; motorLewat.v=9; layar.add(motorLewat);
   segar(); tulisPapan(); const b=$('go'); b.disabled=false; b.textContent=s?`Lanjut hari ke-${G.hari}`:'Mulai cerita'; b.onclick=()=>{ if(sentuh) layarPenuh(); masuk() }; if(!bisaPenuh&&!aplikasi()&&sentuh) $('catat').textContent+=' Di iPhone, tekan Bagikan lalu Tambah ke Layar Utama supaya layar penuh.'; if(s){ $('anew').hidden=false; $('anew').onclick=ulang }
